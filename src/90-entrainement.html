@@ -1,0 +1,60 @@
+    <section class="bloc" id="entrainement" aria-labelledby="t-entrainement">
+      <header class="chap-t">
+        <h2 id="t-entrainement">Cartes mémoire et quiz</h2>
+        <p class="essentiel">Pour apprendre par cœur et vérifier. Choisis un chapitre ou garde tous les chapitres.</p>
+      </header>
+
+      <div class="outils">
+        <div class="onglets" role="tablist" aria-label="Mode d’entraînement">
+          <button type="button" role="tab" id="onglet-cartes" aria-selected="true" aria-controls="panneau-cartes">Cartes mémoire</button>
+          <button type="button" role="tab" id="onglet-quiz" aria-selected="false" aria-controls="panneau-quiz" tabindex="-1">Quiz</button>
+        </div>
+        <label class="filtre">Chapitre
+          <select id="filtre-chap"><option value="">Tous les chapitres</option></select>
+        </label>
+      </div>
+
+      <div id="panneau-cartes" role="tabpanel" aria-labelledby="onglet-cartes" class="panneau">
+        <p class="compteur" id="cartes-compteur" aria-live="polite"></p>
+        <button type="button" class="carte" id="carte" aria-live="polite">
+          <span class="carte-face carte-avant"><span class="carte-etiquette" id="carte-etiq"></span><span class="carte-texte" id="carte-q"></span></span>
+          <span class="carte-face carte-arriere"><span class="carte-etiquette">Réponse</span><span class="carte-texte" id="carte-r"></span></span>
+        </button>
+        <p class="aide-clavier">Espace : retourner · ← → : changer de carte · S : je sais · R : à revoir</p>
+        <div class="commandes">
+          <button type="button" class="btn btn-2" id="carte-prec">Précédente</button>
+          <button type="button" class="btn btn-revoir" id="carte-revoir">À revoir</button>
+          <button type="button" class="btn" id="carte-sais">Je sais</button>
+          <button type="button" class="btn btn-2" id="carte-suiv">Suivante</button>
+        </div>
+        <div class="commandes commandes-bas">
+          <button type="button" class="lien" id="carte-melange">Mélanger</button>
+          <button type="button" class="lien" id="carte-revoir-seules">Réviser seulement les cartes à revoir</button>
+          <button type="button" class="lien" id="carte-reset">Tout remettre à zéro</button>
+        </div>
+      </div>
+
+      <div id="panneau-quiz" role="tabpanel" aria-labelledby="onglet-quiz" class="panneau" hidden>
+        <div id="quiz-accueil">
+          <p>Questions à choix multiple avec correction immédiate.</p>
+          <p class="commandes">
+            <button type="button" class="btn" data-n="10">10 questions</button>
+            <button type="button" class="btn btn-2" data-n="20">20 questions</button>
+            <button type="button" class="btn btn-2" data-n="0">Toutes les questions</button>
+          </p>
+        </div>
+        <div id="quiz-jeu" hidden>
+          <p class="compteur" id="quiz-compteur" aria-live="polite"></p>
+          <h3 id="quiz-question" class="quiz-q" tabindex="-1"></h3>
+          <div id="quiz-options" class="quiz-options" role="group" aria-labelledby="quiz-question"></div>
+          <p id="quiz-retour" class="quiz-retour" aria-live="polite"></p>
+          <p class="commandes"><button type="button" class="btn" id="quiz-suite" hidden>Question suivante</button></p>
+        </div>
+        <div id="quiz-fin" hidden>
+          <h3 id="quiz-score"></h3>
+          <p id="quiz-bilan"></p>
+          <ul id="quiz-erreurs" class="quiz-erreurs"></ul>
+          <p class="commandes"><button type="button" class="btn" id="quiz-rejouer">Refaire un quiz</button></p>
+        </div>
+      </div>
+    </section>
