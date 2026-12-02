@@ -9,7 +9,9 @@
 //   {{qpict:gare:la gare|gare}}          -> carte pictogramme + champ de réponse
 //   {{intrus:parking|explication|a,b,c}} -> une ligne « trouve l’intrus »
 //   {{libre:consigne|exemple|point;point}} -> phrase libre avec exemple
+//   {{bimg:sur}}                         -> un petit schéma balle + caisse (sur, sous, dans, devant…)
 //   {{balles}} et {{plan}}               -> schémas générés plus bas
+// Dans [[a|b|~c]] : a et b sont acceptés ; ~c est accepté mais signalé (ex. article oublié).
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,35 +25,39 @@ const ic = (n) => `<svg class="ic" aria-hidden="true" focusable="false"><use hre
 
 /* ---------- Schéma : la balle et la caisse ---------- */
 // Chaque cellule : légende, caisse [x, y], balles [[cx, cy, r]], ordre (la balle est devant ou derrière)
-function balles() {
+const CELLS = [
+  { k: 'gauche', t: '<b>à gauche de</b> la caisse', box: [68, 36], balls: [[36, 53, 9]] },
+  { k: 'droite', t: '<b>à droite de</b> la caisse', box: [18, 36], balls: [[92, 53, 9]] },
+  { k: 'sur', t: '<b>sur</b> la caisse', box: [43, 46], balls: [[60, 37, 9]] },
+  { k: 'sous', t: '<b>sous</b> la caisse', box: [43, 8], balls: [[60, 60, 9]] },
+  { k: 'dans', t: '<b>dans</b> la caisse', box: [38, 24], balls: [[55, 41, 8]], inside: true },
+  { k: 'entre', t: 'la caisse est <b>entre</b> les balles', box: [43, 36], balls: [[17, 53, 9], [103, 53, 9]] },
+  { k: 'cote', t: '<b>à côté de</b> la caisse', box: [30, 36], balls: [[78, 61, 9]], touch: true },
+  { k: 'autour', t: 'les balles sont <b>autour de</b> la caisse', box: [43, 26], balls: [[60, 9, 5], [90, 17, 5], [101, 43, 5], [90, 69, 5], [60, 77, 5], [30, 69, 5], [19, 43, 5], [30, 17, 5]] },
+  { k: 'devant', t: '<b>devant</b> la caisse', box: [41, 22], balls: [[53, 56, 10]], front: true },
+  { k: 'derriere', t: '<b>derrière</b> la caisse', box: [38, 32], balls: [[72, 38, 10]], behind: true },
+  { k: 'pres', t: '<b>près de</b> la caisse', box: [26, 36], balls: [[88, 53, 9]] },
+  { k: 'loin', t: '<b>loin de</b> la caisse', box: [4, 36], balls: [[110, 53, 9]] }
+];
+function dessinCellule(c) {
   const B = 34; // côté de la caisse
-  const cells = [
-    { t: '<b>à gauche de</b> la caisse', box: [68, 36], balls: [[36, 53, 9]] },
-    { t: '<b>à droite de</b> la caisse', box: [18, 36], balls: [[92, 53, 9]] },
-    { t: '<b>sur</b> la caisse', box: [43, 46], balls: [[60, 37, 9]] },
-    { t: '<b>sous</b> la caisse', box: [43, 8], balls: [[60, 60, 9]] },
-    { t: '<b>dans</b> la caisse', box: [38, 24], balls: [[55, 41, 8]], inside: true },
-    { t: 'la caisse est <b>entre</b> les balles', box: [43, 36], balls: [[17, 53, 9], [103, 53, 9]] },
-    { t: '<b>à côté de</b> la caisse', box: [30, 36], balls: [[78, 61, 9]], touch: true },
-    { t: 'les balles sont <b>autour de</b> la caisse', box: [43, 26], balls: [[60, 9, 5], [90, 17, 5], [101, 43, 5], [90, 69, 5], [60, 77, 5], [30, 69, 5], [19, 43, 5], [30, 17, 5]] },
-    { t: '<b>devant</b> la caisse', box: [41, 22], balls: [[53, 56, 10]], front: true },
-    { t: '<b>derrière</b> la caisse', box: [38, 32], balls: [[72, 38, 10]], behind: true },
-    { t: '<b>près de</b> la caisse', box: [26, 36], balls: [[88, 53, 9]] },
-    { t: '<b>loin de</b> la caisse', box: [4, 36], balls: [[110, 53, 9]] }
-  ];
+  const [bx, by] = c.box;
+  const caisse = `<rect class="b-caisse" x="${bx}" y="${by}" width="${B}" height="${B}"/>`;
+  const rondes = c.balls.map(([x, y, r]) => `<circle class="b-balle" cx="${x}" cy="${y}" r="${r}"/>`).join('');
+  return c.behind ? rondes + caisse : caisse + rondes;
+}
+function balles() {
   return (
     '<div class="balles" role="group" aria-label="Douze schémas : une balle et une caisse">' +
-    cells
-      .map((c) => {
-        const [bx, by] = c.box;
-        const caisse = `<rect class="b-caisse" x="${bx}" y="${by}" width="${B}" height="${B}"/>`;
-        const rondes = c.balls.map(([x, y, r]) => `<circle class="b-balle" cx="${x}" cy="${y}" r="${r}"/>`).join('');
-        const dessin = c.behind ? rondes + caisse : c.inside || c.front ? caisse + rondes : caisse + rondes;
-        return `<figure class="balle"><svg viewBox="0 0 120 84" role="img" aria-hidden="true" focusable="false">${dessin}</svg><figcaption>${c.t}</figcaption></figure>`;
-      })
-      .join('') +
+    CELLS.map((c) => `<figure class="balle"><svg viewBox="0 0 120 84" role="img" aria-hidden="true" focusable="false">${dessinCellule(c)}</svg><figcaption>${c.t}</figcaption></figure>`).join('') +
     '</div>'
   );
+}
+// Petit schéma isolé pour un exercice (la légende ne donne pas la réponse)
+function bimg(k) {
+  const c = CELLS.find((x) => x.k === k);
+  if (!c) throw new Error('bimg inconnu : ' + k);
+  return `<svg class="bimg" viewBox="0 0 120 84" role="img" aria-label="Schéma : une balle rouge et une caisse" focusable="false">${dessinCellule(c)}</svg>`;
 }
 
 /* ---------- Schéma : le plan de la rue ---------- */
@@ -90,11 +96,32 @@ function plan() {
   );
 }
 
+/* ---------- Réponses d’un pictogramme ---------- */
+// « la gare|le train » -> « la gare|le train|une gare|un train|~gare|~train »
+// (un / une : acceptés aussi ; « ~mot » : mot sans article, accepté mais signalé)
+const INDEF = {
+  'l’école': 'une école', 'l’église': 'une église', 'l’usine': 'une usine', 'l’enveloppe': 'une enveloppe',
+  'l’hôpital': 'un hôpital', 'l’hôtel': 'un hôtel', 'l’opéra': 'un opéra', 'l’aéroport': 'un aéroport'
+};
+function reponsesPict(rep) {
+  const base = rep.split('|').map((s) => s.trim());
+  const indef = [];
+  const nus = [];
+  for (const r of base) {
+    if (INDEF[r]) { indef.push(INDEF[r]); nus.push('~' + r.slice(2)); }
+    else if (r.startsWith('le ')) { indef.push('un ' + r.slice(3)); nus.push('~' + r.slice(3)); }
+    else if (r.startsWith('la ')) { indef.push('une ' + r.slice(3)); nus.push('~' + r.slice(3)); }
+    else throw new Error('qpict : article manquant dans « ' + r + ' »');
+  }
+  return [...base, ...indef, ...nus].join('|');
+}
+
 let libreN = 0;
 function expand(html) {
   return html
     .replace(/\{\{pict:([a-z]+):([^}]+)\}\}/g, (_, n, label) => `<figure class="pict">${ic(n)}<figcaption>${label}</figcaption></figure>`)
-    .replace(/\{\{qpict:([a-z]+):([^}]+)\}\}/g, (_, n, rep) => `<figure class="pict pict-q">${ic(n)}<figcaption>[[${rep}]]</figcaption></figure>`)
+    .replace(/\{\{qpict:([a-z]+):([^}]+)\}\}/g, (_, n, rep) => `<figure class="pict pict-q">${ic(n)}<figcaption>[[${reponsesPict(rep)}]]</figcaption></figure>`)
+    .replace(/\{\{bimg:([a-z]+)\}\}/g, (_, k) => bimg(k))
     .replace(/\{\{ic:([a-z]+)\}\}/g, (_, n) => ic(n))
     .replace(/\{\{intrus:([^|}]+)\|([^|}]*)\|([^}]+)\}\}/g, (_, rep, why, mots) =>
       `<li data-rep="${esc(rep)}" data-why="${esc(why)}"><div class="choix" role="group" aria-label="Quel mot est l’intrus ?">` +
@@ -125,7 +152,7 @@ for (const f of files) {
   if (m) chapitres.push({ id: m[1], titre: m[2], resume: m[3] });
   html = html
     .replace(/\[\[([^\]]+)\]\]/g, (_, rep) => {
-      const longest = Math.max(...rep.split('|').map((s) => s.length));
+      const longest = Math.max(...rep.split('|').filter((s) => !s.startsWith('~')).map((s) => s.length));
       const size = Math.max(3, longest + 1);
       return `<input class="trou" type="text" data-rep="${esc(rep)}" size="${size}" aria-label="Réponse" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`;
     })

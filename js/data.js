@@ -90,7 +90,7 @@ window.QUIZ = [
   ['lieux', 'Quelle phrase est correcte ?', ['Je vais à l’école en métro.', 'Je vais à l’école à métro.', 'Je vais à l’école au métro.', 'Je vais à l’école dans métro.'], 'Transport fermé (métro, bus, voiture) : en.'],
   ['lieux', 'Léa va ___ université.', ['à l’', 'au', 'à la', 'aux'], 'Université commence par une voyelle : à l’.'],
   ['lieux', 'Quel mot est féminin ?', ['la boulangerie', 'le supermarché', 'le musée', 'le château'], 'Les magasins en -erie sont féminins.'],
-  ['lieux', 'Elle va à la gare ___ vélo.', ['à', 'en', 'au', 'dans'], 'Transport ouvert (vélo, moto, pied) : à.'],
+  ['lieux', 'Elle va à la gare ___ pied.', ['à', 'en', 'au', 'dans'], 'À pied, à vélo, à moto : on dit à.'],
 
   // Où est-ce ?
   ['position', 'La piscine est à côté ___ collège.', ['du', 'de le', 'de la', 'des'], 'de + le = du.'],
@@ -114,7 +114,7 @@ window.QUIZ = [
   ['avoir', 'Participe passé de faire', ['fait', 'faisé', 'fais', 'faît'], 'faire → fait.'],
   ['avoir', 'Participe passé de prendre', ['pris', 'prendu', 'pri', 'prenu'], 'prendre → pris.'],
   ['avoir', 'Participe passé de boire', ['bu', 'boi', 'buvé', 'boit'], 'boire → bu.'],
-  ['avoir', 'Hier, il y ___ une grève.', ['a eu', 'a été', 'est eu', 'avait'], 'il y a → il y a eu.'],
+  ['avoir', 'Hier, il y ___ une grève. (passé composé)', ['a eu', 'a été', 'est eu', 'avait'], 'il y a → il y a eu.'],
 
   // Passé composé avec être
   ['etre', 'Elle ___ au restaurant. (aller)', ['est allée', 'a allé', 'est allé', 'a allée'], 'aller + être, accord au féminin.'],

@@ -87,8 +87,86 @@
   }
 
   /* ---------- Mini-tests ---------- */
+  // Normalise une réponse : casse, apostrophes, virgules, « (e) », espaces, point final.
   function norm(s) {
-    return s.toLowerCase().replace(/[’‘`´]/g, "'").replace(/\s+/g, ' ').replace(/\s*-\s*/g, '-').replace(/\s*[.!?]+$/, '').trim();
+    return s.toLowerCase()
+      .replace(/[’‘`´]/g, "'")
+      .replace(/\(e\)/g, '')
+      .replace(/[,;:]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/\s*-\s*/g, '-')
+      .replace(/\s*[.!?]+\s*$/, '')
+      .trim();
+  }
+  function sansAccents(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function egal(a, b) { return a === b || a.replace(/-/g, ' ') === b.replace(/-/g, ' '); }
+  function dans(liste, v) { return liste.some(function (x) { return egal(x, v); }); }
+
+  // Texte déjà imprimé avant et après un trou (sans les indications « (verbe) »).
+  function entourage(champ) {
+    var li = champ.closest('li, p, figure') || champ.parentNode;
+    var w = champ.parentNode;
+    var avant = document.createRange(), apres = document.createRange();
+    avant.setStart(li, 0); avant.setEndBefore(w);
+    apres.setStartAfter(w); apres.setEnd(li, li.childNodes.length);
+    var propre = function (t) { return norm(t.replace(/\([^)]*\)/g, ' ').replace(/[→≠]/g, ' ')); };
+    return { avant: propre(avant.toString()), apres: propre(apres.toString()) };
+  }
+
+  // L’élève peut recopier les mots déjà imprimés : « j’ai mangé » pour j’(manger), « à côté de l’hôpital »…
+  function candidats(v, ent) {
+    var out = [v];
+    var tp = ent.avant.split(' ').filter(Boolean);
+    var tf = ent.apres.split(' ').filter(Boolean);
+    var debuts = [v];
+    for (var k = Math.min(5, tp.length); k >= 1; k--) {
+      var seg = tp.slice(-k).join(' ');
+      if (v.indexOf(seg + ' ') === 0) debuts.push(v.slice(seg.length + 1));
+      else if (seg.slice(-1) === "'" && v.indexOf(seg) === 0 && v.length > seg.length) debuts.push(v.slice(seg.length));
+    }
+    // … ou ajouter le sujet : « elle a regardé » pour « et (regarder) »
+    debuts.slice().forEach(function (d) {
+      var m = d.match(/^(je |j'|tu |il |elle |on |nous |vous |ils |elles )(.+)$/);
+      if (m) debuts.push(m[2]);
+    });
+    debuts.forEach(function (d) {
+      out.push(d);
+      for (var j = Math.min(4, tf.length); j >= 1; j--) {
+        var fin = tf.slice(0, j).join(' ');
+        if (d.length > fin.length && d.slice(-fin.length) === fin && /[ ']/.test(d.charAt(d.length - fin.length - 1))) {
+          out.push(d.slice(0, d.length - fin.length).replace(/ $/, ''));
+        }
+      }
+    });
+    return out.map(function (x) { return x.replace(/^-+\s*/, '').trim(); }).filter(Boolean);
+  }
+
+  // Réponses acceptées d’un trou : data-rep = « a|b|~c ». ~c = accepté mais signalé (article oublié).
+  function lireReponses(champ) {
+    var brut = champ.getAttribute('data-rep').split('|');
+    var r = { exactes: [], toleres: [], affichees: [] };
+    brut.forEach(function (x) {
+      if (x.charAt(0) === '~') r.toleres.push(norm(x.slice(1)));
+      else { r.exactes.push(norm(x)); r.affichees.push(x); }
+    });
+    // À l’écran, on ne montre pas les « un / une » jumeaux, et au plus trois réponses.
+    var principales = r.affichees.filter(function (x) { return !/^(un|une) \S/.test(x); });
+    r.affichees = (principales.length ? principales : r.affichees).slice(0, 3);
+    return r;
+  }
+
+  // 'ok' | 'presque' (juste mais accent ou article oublié) | 'ko'
+  function statut(champ) {
+    var v = norm(champ.value);
+    if (!v) return 'ko';
+    var r = champ._rep || (champ._rep = lireReponses(champ));
+    var ent = champ._ent || (champ._ent = entourage(champ));
+    var cands = candidats(v, ent);
+    if (cands.some(function (c) { return dans(r.exactes, c); })) return 'ok';
+    if (cands.some(function (c) { return dans(r.toleres, c); })) return 'presque';
+    var sa = function (l) { return l.map(sansAccents); };
+    if (cands.some(function (c) { var s = sansAccents(c); return dans(sa(r.exactes), s) || dans(sa(r.toleres), s); })) return 'presque';
+    return 'ko';
   }
   // Un chapitre est coché « révisé » quand tous ses exercices à trous sont parfaits.
   function majRevision(chap) {
@@ -98,15 +176,6 @@
     var tous = exos.every(function (e) { return e.getAttribute('data-parfait') === '1'; });
     if (tous && !box.checked) { box.checked = true; box.dispatchEvent(new Event('change')); }
   }
-  function juste(champ) {
-    var attendues = champ.getAttribute('data-rep').split('|').map(norm);
-    var v = norm(champ.value);
-    if (attendues.indexOf(v) !== -1) return true;
-    // « soixante-et-un » et « soixante et un » sont acceptés l'un pour l'autre
-    var sansTirets = v.replace(/-/g, ' ');
-    return attendues.some(function (a) { return a.replace(/-/g, ' ') === sansTirets && v !== ''; });
-  }
-
   $$('.exo').forEach(function (exo) {
     var champs = $$('.trou', exo);
     champs.forEach(function (c) {
@@ -119,6 +188,8 @@
       corr.setAttribute('aria-live', 'polite');
       w.appendChild(corr);
     });
+    // Le texte autour des trous est lu une seule fois, avant toute correction.
+    champs.forEach(function (c) { c._ent = entourage(c); c._rep = lireReponses(c); });
 
     var actions = document.createElement('div');
     actions.className = 'exo-actions';
@@ -130,29 +201,35 @@
     var bC = $('.corriger', actions), bR = $('.recommencer', actions), score = $('.score', actions);
 
     function corriger() {
-      var bonnes = 0, vides = 0;
+      var bonnes = 0, presque = 0;
       champs.forEach(function (c) {
         var w = c.parentNode, corr = $('.corr', w);
-        w.classList.remove('ok', 'ko');
+        w.classList.remove('ok', 'ko', 'presque');
         corr.textContent = '';
-        if (juste(c)) { w.classList.add('ok'); bonnes++; }
-        else {
+        var s = statut(c);
+        var modele = c._rep.affichees.join(' / ');
+        if (s === 'ok') { w.classList.add('ok'); bonnes++; }
+        else if (s === 'presque') {
+          // Juste, mais il manque un accent ou l’article : on compte le point et on montre la bonne écriture.
+          w.classList.add('ok', 'presque'); bonnes++; presque++;
+          corr.textContent = modele;
+        } else {
           w.classList.add('ko');
-          if (!c.value.trim()) vides++;
-          corr.textContent = c.getAttribute('data-rep').split('|')[0];
+          corr.textContent = modele;
         }
         c.disabled = true;
       });
       var total = champs.length;
-      var msg = bonnes === total ? 'Parfait !' : bonnes >= total * 0.7 ? 'Bien' : 'À revoir';
-      score.innerHTML = '<b>' + bonnes + '</b> / ' + total + '<span>' + msg + '</span>';
+      var msg = bonnes === total ? (presque ? 'Presque parfait' : 'Parfait !') : bonnes >= total * 0.7 ? 'Bien' : 'À revoir';
+      score.innerHTML = '<b>' + bonnes + '</b> / ' + total + '<span>' + msg + '</span>' +
+        (presque ? '<em class="score-note">En jaune vif : c’est juste, mais regarde l’accent ou l’article.</em>' : '');
       bC.hidden = true; bR.hidden = false; bR.focus();
-      if (bonnes === total) { exo.setAttribute('data-parfait', '1'); majRevision(exo.getAttribute('data-chap')); }
+      if (bonnes === total && !presque) { exo.setAttribute('data-parfait', '1'); majRevision(exo.getAttribute('data-chap')); }
     }
     function recommencer() {
       champs.forEach(function (c) {
         c.disabled = false; c.value = '';
-        c.parentNode.classList.remove('ok', 'ko');
+        c.parentNode.classList.remove('ok', 'ko', 'presque');
         $('.corr', c.parentNode).textContent = '';
       });
       exo.removeAttribute('data-parfait');

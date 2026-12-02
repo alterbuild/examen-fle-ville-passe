@@ -398,7 +398,7 @@ td mark { white-space: nowrap; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic, .pl-ic { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-.consigne { color: var(--ink-2); max-width: 70ch; margin: 0 0 12px; }
+.consigne { color: var(--ink-2); max-width: 58ch; margin: 0 0 12px; }
 .exo h4 { font: 700 0.8rem/1.2 var(--sans); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-3); margin: 26px 0 8px; }
 .exo h4:first-of-type { margin-top: 8px; }
 .exo-examen h3:not(:first-child) { margin-top: 44px; }
@@ -418,7 +418,8 @@ td mark { white-space: nowrap; }
 .pict-q .trou-w { display: block; width: 100%; }
 .pict-q .trou { width: 100%; margin: 0; font-size: 1.15rem; }
 .pict-q .corr { display: block; margin: 2px 0 0; font-size: 1.15rem; }
-.pict-q .trou-w:not(.ko) .corr { height: 0; }
+.pict-q .trou-w:not(.ko):not(.presque) .corr { height: 0; }
+.pict-q .corr { white-space: normal; }
 .exo .planche { border-top-color: var(--line); }
 
 /* Schéma : la balle et la caisse */
@@ -514,7 +515,7 @@ td mark { white-space: nowrap; }
 .trou-w.long { display: block; width: 100%; white-space: normal; margin-top: 2px; }
 .trou-w.long .trou { width: 100%; text-align: left; margin: 0; }
 .trou-w.long .corr { display: block; margin: 2px 0 0; }
-.trou-w.long:not(.ko) .corr { height: 0; }
+.trou-w.long:not(.ko):not(.presque) .corr { height: 0; }
 
 @media (max-width: 900px) {
   .balles { grid-template-columns: repeat(3, 1fr); }
@@ -541,3 +542,20 @@ td mark { white-space: nowrap; }
 /* Liens dans le texte */
 .chap p a, .bloc p a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .chap p a:hover, .bloc p a:hover { text-decoration-thickness: 2px; }
+
+/* Réponse juste mais accent ou article oublié : le point est compté, la bonne écriture s’affiche */
+.trou-w.presque .trou { background: var(--hl); border-bottom: 2px dotted var(--red); }
+.trou-w.presque .corr { clip-path: inset(0 0 0 0); transition: clip-path 260ms var(--ease-out); }
+.score-note { display: block; margin-top: 6px; font-family: var(--sans); font-style: normal; font-size: 0.9rem; line-height: 1.4; color: var(--ink-2); max-width: 52ch; }
+
+/* Petit schéma balle + caisse dans une phrase */
+.bimg { display: inline-block; width: 108px; height: auto; vertical-align: middle; margin: 0 14px 0 0; }
+@media (max-width: 520px) { .bimg { width: 84px; margin-right: 10px; } }
+
+/* Plusieurs réponses possibles : la correction peut passer à la ligne, surtout sur téléphone */
+.corr { white-space: normal; }
+@media (max-width: 700px) {
+  .exo li .trou-w:not(.long) { display: inline; white-space: normal; }
+  .exo li .corr:not(:empty) { display: block; margin: 2px 0 4px; }
+}
+.trou-w.ok::after { margin-right: 3px; }
